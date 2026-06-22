@@ -1,30 +1,35 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import AdminDashboard from './Dashboard/AdminDashboard.vue';
+import StaffDashboard from './Dashboard/StaffDashboard.vue';
+import UserDashboard from './Dashboard/UserDashboard.vue';
+
+const page = usePage();
+const user = computed(() => page.props.auth.user);
+const userRole = computed(() => {
+    // Check role relationship first, fallback to role_id if needed
+    if (user.value?.role?.name) {
+        return user.value.role.name;
+    }
+    // Fallback: map role_id to role name
+    const roleMap = { 1: 'admin', 2: 'staff', 3: 'user' };
+    return roleMap[user.value?.role_id] || 'user';
+});
+
+const dashboardComponent = computed(() => {
+    switch (userRole.value) {
+        case 'admin':
+            return AdminDashboard;
+        case 'staff':
+            return StaffDashboard;
+        default:
+            return UserDashboard;
+    }
+});
 </script>
 
 <template>
     <Head title="Dashboard" />
-
-    <AuthenticatedLayout>
-        <template #header>
-            <h2
-                class="text-xl font-semibold leading-tight text-gray-800"
-            >
-                Dashboard
-            </h2>
-        </template>
-
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                <div
-                    class="overflow-hidden bg-white shadow-sm sm:rounded-lg"
-                >
-                    <div class="p-6 text-gray-900">
-                        You're logged in!
-                    </div>
-                </div>
-            </div>
-        </div>
-    </AuthenticatedLayout>
+    <component :is="dashboardComponent" />
 </template>
