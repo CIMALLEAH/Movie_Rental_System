@@ -3,63 +3,78 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Genre;
+use App\Models\Movie;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MovieController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $movies = Movie::with('genre')->orderBy('title')->paginate(15);
+
+        return inertia('Admin/Movies/Index', [
+            'movies' => $movies,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        return inertia('Admin/Movies/Create', [
+            'genres' => Genre::orderBy('name')->get(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'genre_id' => ['required', Rule::exists('genres', 'id')],
+            'release_date' => 'nullable|date',
+            'duration_minutes' => 'nullable|integer|min:1',
+            'price' => 'required|numeric|min:0',
+            'available_copies' => 'required|integer|min:0',
+        ]);
+
+        Movie::create($validated);
+
+        return redirect()->route('admin.movies.index')
+            ->with('success', 'Movie created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Movie $movie)
     {
-        //
+        return inertia('Admin/Movies/Edit', [
+            'movie' => $movie->load('genre'),
+            'genres' => Genre::orderBy('name')->get(),
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Movie $movie)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'genre_id' => ['required', Rule::exists('genres', 'id')],
+            'release_date' => 'nullable|date',
+            'duration_minutes' => 'nullable|integer|min:1',
+            'price' => 'required|numeric|min:0',
+            'available_copies' => 'required|integer|min:0',
+        ]);
+
+        $movie->update($validated);
+
+        return redirect()->route('admin.movies.index')
+            ->with('success', 'Movie updated successfully.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Movie $movie)
     {
-        //
-    }
+        $movie->delete();
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return redirect()->route('admin.movies.index')
+            ->with('success', 'Movie deleted successfully.');
     }
 }
